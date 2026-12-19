@@ -342,7 +342,16 @@ class DeviceController(
                         requestNotificationPermission()
                         api.setUseScore(token, appType = appType)
                         // 优先钱袋支付（91），余额不足等失败时自动切换支付宝免密支付（21）
-                        val wallet = api.devStart(token, deviceId, appType, ptype = PAY_TYPE_WALLET, args = args, uid = uid, reportError = false)
+                        val wallet =
+                            api.devStart(
+                                token,
+                                deviceId,
+                                appType,
+                                ptype = PAY_TYPE_WALLET,
+                                args = args,
+                                uid = uid,
+                                reportError = false,
+                            )
                         if (wallet.success) {
                             wallet
                         } else {
