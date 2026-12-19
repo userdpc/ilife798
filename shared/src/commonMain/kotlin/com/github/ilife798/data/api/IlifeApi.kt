@@ -106,7 +106,7 @@ class IlifeApi(
         isAlipay: Boolean,
     ): LoginResult {
         val appType = if (isAlipay) APP_TYPE_POINTS else APP_TYPE_DEVICE
-        val sign = Signer.login(phone, smsCode)
+        val sign = Signer.login(phone, smsCode, mini = isAlipay)
         val response =
             client.post("${ApiConfig.baseUrl}/acc/login?sign=$sign") {
                 contentType(ContentType.Application.Json)
@@ -431,11 +431,14 @@ class IlifeApi(
         score: Int = 0,
         appType: String = APP_TYPE_POINTS,
     ): DevResult {
-        val sign = Signer.sign(adId, token, uid)
+        val mini = appType == APP_TYPE_POINTS
+        val sign = if (mini) Signer.miniSign(adId, token, uid) else Signer.sign(adId, token, uid)
+        val url = "${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign" + if (mini) "" else "&s=1"
+        val body = if (mini) MissionExecRequest.minimal(adId) else MissionExecRequest.forChannel(adId, score)
         val response =
-            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=1") {
+            client.post(url) {
                 contentType(ContentType.Application.Json)
-                setBody(requestJson.encodeToString(MissionExecRequest.forChannel(adId, score)))
+                setBody(requestJson.encodeToString(body))
                 header("Authorization", token)
                 header("ApplicationType", appType)
                 if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
@@ -451,9 +454,11 @@ class IlifeApi(
         score: Int = 0,
         appType: String = APP_TYPE_POINTS,
     ): DevResult {
-        val sign = Signer.sign(adId, token, uid)
+        val mini = appType == APP_TYPE_POINTS
+        val sign = if (mini) Signer.miniSign(adId, token, uid) else Signer.sign(adId, token, uid)
+        val url = "${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign" + if (mini) "" else "&s=1"
         val response =
-            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=1") {
+            client.post(url) {
                 contentType(ContentType.Application.Json)
                 setBody(requestJson.encodeToString(SignInRequest.forChannel(weekDay, adId, score)))
                 header("Authorization", token)

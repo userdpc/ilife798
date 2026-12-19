@@ -111,15 +111,12 @@ class TaskController(
         val account = getState().account
         val appToken = account.appToken
         val pointsToken = account.token
-        // 任务只在积分通道（1,5）里取；没有积分凭据时才退回设备通道凭据。
-        // 两个通道都取会把同一批任务标成 1,1 来源，领取时被服务端判「版本过低」。
+        // 两个通道的任务都要取：App 通道（1,1）里有 30 分视频，小程序通道（1,5）里有 20 分视频。
+        // 每条任务记录自己的来源通道，领取时按同通道的签名方案发，避免通道错配被判「验签失败」。
         val tokens =
             buildList {
-                if (pointsToken.isNotEmpty()) {
-                    add(pointsToken)
-                } else if (appToken.isNotEmpty()) {
-                    add(appToken)
-                }
+                if (appToken.isNotEmpty()) add(appToken)
+                if (pointsToken.isNotEmpty() && pointsToken != appToken) add(pointsToken)
             }
         val merged = LinkedHashMap<String, MissionInfo>()
         var weekMask = 0
@@ -406,6 +403,11 @@ class TaskController(
                                         }
                                 } else if (execResult.code == -98) {
                                     addTaskLog("[${mission.name}] 请求频繁，跳过剩余任务")
+                                    break
+                                } else if (execResult.message.contains("版本过低")) {
+                                    // 服务端按任务配置的客户端版本放行，纯接口无法满足（30 分视频即属此类），
+                                    // 重试没有意义，直接跳过并说明原因
+                                    addTaskLog("[${mission.name}] 服务端要求更高客户端版本，跳过该任务")
                                     break
                                 } else {
                                     addTaskLog("[${mission.name}] ($round/$maxCount) 失败: ${execResult.message}")

@@ -49,6 +49,9 @@ data class MissionExecRequest(
     val addScoreType: Int? = null,
 ) {
     companion object {
+        // 小程序通道只要 {adId, type}，服务端按自己的任务配置算分；带 addScore 反而会被判「版本过低」
+        fun minimal(adId: String): MissionExecRequest = MissionExecRequest(adId)
+
         fun forChannel(
             adId: String,
             score: Int,

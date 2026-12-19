@@ -14,21 +14,31 @@ object Signer {
     fun login(
         phone: String,
         code: String,
-    ): String =
-        OctSigner.sign(
+        mini: Boolean = false,
+    ): String {
+        if (mini) return MiniSigner.login(phone, code)
+        return OctSigner.sign(
             params = "authCode=$code&un=$phone",
             urlPath = LOGIN_PATH,
             token = null,
             uid = null,
             fallbackToken = phone,
         )
+    }
 
-    /** 积分领取签名：msg = adId + 桶 + token 末 8 位 + uid 末 8 位。 */
+    /** App 通道领取签名：msg = adId + 桶 + token 末 8 位 + uid 末 8 位。 */
     fun sign(
         adId: String,
         token: String,
         uid: String,
     ): String = OctSigner.sign(adId, SCORE_SEND_PATH, token, uid)
+
+    /** 积分通道（小程序）领取签名：md5 + MINI_SALT，走 [MiniSigner]。 */
+    fun miniSign(
+        adId: String,
+        token: String,
+        uid: String,
+    ): String = MiniSigner.sign(adId, token, uid)
 
     /** 设备启动签名：参数串与官方一致，args 为空时不带该字段。 */
     fun devStart(
