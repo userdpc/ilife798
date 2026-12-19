@@ -11,6 +11,8 @@ import com.github.ilife798.data.api.APP_TYPE_DEVICE
 import com.github.ilife798.data.api.APP_TYPE_POINTS
 import com.github.ilife798.data.api.DevStatusResult
 import com.github.ilife798.data.api.IlifeApi
+import com.github.ilife798.data.api.appTypeOf
+import com.github.ilife798.data.api.uidOf
 import com.github.ilife798.data.model.AppState
 import com.github.ilife798.data.model.Device
 import com.github.ilife798.data.model.DevicePendingStart
@@ -322,8 +324,8 @@ class DeviceController(
     ) {
         val useApp = getState().account.appToken.isNotEmpty()
         val token = if (useApp) getState().account.appToken else getState().account.token
-        val uid = getState().account.uid
-        val appType = if (useApp) APP_TYPE_DEVICE else APP_TYPE_POINTS
+        val uid = getState().account.uidOf(token)
+        val appType = getState().account.appTypeOf(token)
         if (token.isEmpty()) return
         val deviceName =
             getState()

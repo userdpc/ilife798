@@ -36,6 +36,7 @@ object StorageKeys {
     const val IS_LOGGED_IN = "account_is_logged_in"
     const val POINTS_LOGIN_DONE = "account_points_login_done"
     const val UID = "account_uid"
+    const val POINTS_UID = "account_points_uid"
     const val TOKEN = "account_token"
     const val APP_TOKEN = "account_app_token"
     const val DYNAMIC_COLOR = "setting_dynamic_color"

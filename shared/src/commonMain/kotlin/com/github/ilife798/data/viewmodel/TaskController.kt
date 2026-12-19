@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.github.ilife798.RunNotifications
 import com.github.ilife798.data.api.IlifeApi
+import com.github.ilife798.data.api.appTypeOf
+import com.github.ilife798.data.api.uidOf
 import com.github.ilife798.data.model.AppState
 import com.github.ilife798.data.model.MissionInfo
 import com.github.ilife798.update.requestNotificationPermission
@@ -73,6 +75,7 @@ class TaskController(
     private suspend fun fetchTodayScoreCounts(
         token: String,
         todayStart: Long,
+        appType: String,
     ): Map<String, Int> {
         val counts = mutableMapOf<String, Int>()
         val pageSize = 50
@@ -80,7 +83,7 @@ class TaskController(
         while (page < 5) {
             val records =
                 try {
-                    api.getScoreList(token, page = page, size = pageSize).records
+                    api.getScoreList(token, page = page, size = pageSize, appType = appType).records
                 } catch (e: Exception) {
                     onLogError("fetchTodayScoreCounts", e)
                     break
@@ -122,9 +125,11 @@ class TaskController(
         var totalScore: Int? = null
         val todayStart = getTodayStart(currentTimeMillis())
         for (tok in tokens) {
+            val channelType = account.appTypeOf(tok)
+            val channelUid = account.uidOf(tok)
             val result =
                 try {
-                    api.getMissionList(tok)
+                    api.getMissionList(tok, channelType)
                 } catch (e: Exception) {
                     onLogError("fetchMergedMissions.missionLst", e)
                     continue
@@ -138,7 +143,7 @@ class TaskController(
             result.validScore?.let { v -> validScore = validScore?.let { maxOf(it, v) } ?: v }
             result.totalScore?.let { v -> totalScore = totalScore?.let { maxOf(it, v) } ?: v }
 
-            val todayCount = fetchTodayScoreCounts(tok, todayStart)
+            val todayCount = fetchTodayScoreCounts(tok, todayStart, channelType)
 
             for (m in result.missions) {
                 if (m.adId.isBlank()) continue
@@ -154,6 +159,8 @@ class TaskController(
                             dailyCompleted = done,
                             isDailySignin = m.isDailySignin,
                             sourceToken = tok,
+                            sourceUid = channelUid,
+                            sourceAppType = channelType,
                         )
                 } else {
                     val keepExisting = existing.limit > 0 || m.limit <= 0
@@ -164,6 +171,8 @@ class TaskController(
                             limit = if (keepExisting) existing.limit else m.limit,
                             dailyCompleted = maxOf(existing.dailyCompleted, done),
                             sourceToken = if (keepExisting) existing.sourceToken else tok,
+                            sourceUid = if (keepExisting) existing.sourceUid else channelUid,
+                            sourceAppType = if (keepExisting) existing.sourceAppType else channelType,
                         )
                 }
             }
@@ -260,9 +269,11 @@ class TaskController(
 
     fun runAll() {
         if (getState().taskCompleted || getLoading()) return
-        val uid = getState().account.uid
         val account = getState().account
-        if ((account.appToken.isEmpty() && account.token.isEmpty()) || uid.isEmpty()) {
+        val anyChannelReady =
+            (account.appToken.isNotEmpty() && account.uid.isNotEmpty()) ||
+                (account.token.isNotEmpty() && account.pointsUid.isNotEmpty())
+        if (!anyChannelReady) {
             onError("需要积分登录才能执行任务")
             return
         }
@@ -313,7 +324,12 @@ class TaskController(
                                 delay(wait.milliseconds)
                             }
                             addTaskLog("每日签到: 执行中...")
-                            val signResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
+                            val signUid = account.uidOf(signToken)
+                            val signType = account.appTypeOf(signToken)
+                            val signResult =
+                                withNetworkRetry {
+                                    api.signIn(signToken, signUid, weekDay, merged.dailyAdId, merged.dailyScore, signType)
+                                }
                             if (signResult.success) {
                                 gained += merged.dailyScore
                                 RunNotifications.updateTask(gained)
@@ -322,7 +338,9 @@ class TaskController(
                                 addTaskLog("每日签到: 请求频繁，等待60秒重试...")
                                 delay(60.seconds)
                                 val retryResult =
-                                    withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
+                                    withNetworkRetry {
+                                        api.signIn(signToken, signUid, weekDay, merged.dailyAdId, merged.dailyScore, signType)
+                                    }
                                 if (retryResult.success) {
                                     gained += merged.dailyScore
                                     RunNotifications.updateTask(gained)
@@ -358,11 +376,19 @@ class TaskController(
                                 if (!isActive) break
                                 addTaskLog("[${mission.name}] ($round/$maxCount) 执行中...")
                                 delay(30.seconds)
-                                var execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId, mission.score) }
+                                val execUid = mission.sourceUid.ifEmpty { account.uidOf(execToken) }
+                                val execType = mission.sourceAppType.ifEmpty { account.appTypeOf(execToken) }
+                                var execResult =
+                                    withNetworkRetry {
+                                        api.executeMission(execToken, execUid, mission.adId, mission.score, execType)
+                                    }
                                 if (execResult.code == -98) {
                                     addTaskLog("[${mission.name}] 请求频繁，等待60秒重试...")
                                     delay(60.seconds)
-                                    execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId, mission.score) }
+                                    execResult =
+                                        withNetworkRetry {
+                                            api.executeMission(execToken, execUid, mission.adId, mission.score, execType)
+                                        }
                                 }
                                 if (execResult.success) {
                                     executed++

@@ -13,6 +13,7 @@ import com.github.ilife798.StorageKeys
 import com.github.ilife798.data.api.DevResult
 import com.github.ilife798.data.api.IlifeApi
 import com.github.ilife798.data.api.ScoreDto
+import com.github.ilife798.data.api.appTypeOf
 import com.github.ilife798.data.api.int
 import com.github.ilife798.data.api.str
 import com.github.ilife798.data.model.Account
@@ -207,6 +208,7 @@ class AppViewModel : ViewModel() {
                         pointsLoginDone = storage.getBoolean(StorageKeys.POINTS_LOGIN_DONE),
                         uid = storage.getString(StorageKeys.UID) ?: "",
                         token = storage.getString(StorageKeys.TOKEN) ?: "",
+                        pointsUid = storage.getString(StorageKeys.POINTS_UID) ?: "",
                         appToken = storage.getString(StorageKeys.APP_TOKEN) ?: "",
                     )
                 state = state.copy(account = account)
@@ -223,7 +225,8 @@ class AppViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 // 首次网络调用在此构建 HttpClient，放到后台线程避免阻塞首帧
-                val result = withContext(Dispatchers.Default) { api.getAccountInfo(token) }
+                val appType = state.account.appTypeOf(token)
+                val result = withContext(Dispatchers.Default) { api.getAccountInfo(token, appType = appType) }
                 if (result != null) {
                     device.loadDeviceInfo()
                     loadAccountInfo()
@@ -246,6 +249,7 @@ class AppViewModel : ViewModel() {
             storage.saveString(StorageKeys.PHONE, account.phone)
             storage.saveBoolean(StorageKeys.POINTS_LOGIN_DONE, account.pointsLoginDone)
             storage.saveString(StorageKeys.UID, account.uid)
+            storage.saveString(StorageKeys.POINTS_UID, account.pointsUid)
             storage.saveString(StorageKeys.TOKEN, account.token)
             storage.saveString(StorageKeys.APP_TOKEN, account.appToken)
         } catch (e: Exception) {
@@ -286,7 +290,7 @@ class AppViewModel : ViewModel() {
             if (otherToken.isNotEmpty()) {
                 val otherUid =
                     try {
-                        api.getAccountInfo(otherToken, notifyExpiry = false)?.id ?: ""
+                        api.getAccountInfo(otherToken, notifyExpiry = false, appType = state.account.appTypeOf(otherToken))?.id ?: ""
                     } catch (e: Exception) {
                         logError("verifyOtherToken", e)
                         ""
@@ -300,7 +304,13 @@ class AppViewModel : ViewModel() {
             val updated =
                 when (target) {
                     "appToken" -> acc.copy(appToken = input, isLoggedIn = true, uid = probe.uid.ifEmpty { acc.uid })
-                    "token" -> acc.copy(token = input, isLoggedIn = true, pointsLoginDone = true, uid = probe.uid.ifEmpty { acc.uid })
+                    "token" ->
+                        acc.copy(
+                            token = input,
+                            isLoggedIn = true,
+                            pointsLoginDone = true,
+                            pointsUid = probe.uid.ifEmpty { acc.pointsUid },
+                        )
                     else -> return@launch
                 }
             // 凭据变更等于切换身份，先清掉上一个身份残留的数据与冷却计时，再加载
@@ -322,12 +332,17 @@ class AppViewModel : ViewModel() {
         val updated =
             when (field) {
                 "appToken" -> acc.copy(appToken = "")
-                "token" -> acc.copy(token = "", pointsLoginDone = false)
+                "token" -> acc.copy(token = "", pointsLoginDone = false, pointsUid = "")
                 else -> return
             }
         val stillLoggedIn = updated.hasAnyToken
         // 两条凭据都清空后，uid 已无来源，一并清空
-        val cleared = if (stillLoggedIn) updated else updated.copy(uid = "")
+        val cleared =
+            if (stillLoggedIn) {
+                updated
+            } else {
+                updated.copy(uid = "", pointsUid = "")
+            }
         clearAccountData()
         state = state.copy(account = cleared.copy(isLoggedIn = stillLoggedIn))
         saveAccount()
@@ -425,7 +440,7 @@ class AppViewModel : ViewModel() {
                         if (isAlipay) {
                             prev.copy(
                                 phone = phone,
-                                uid = result.uid.ifEmpty { prev.uid },
+                                pointsUid = result.uid.ifEmpty { prev.pointsUid },
                                 token = result.token,
                                 pointsLoginDone = true,
                                 isLoggedIn = prev.isLoggedIn || prev.appToken.isNotEmpty(),
@@ -558,7 +573,7 @@ class AppViewModel : ViewModel() {
         lastAccountLoadTime = now
         return viewModelScope.launch {
             try {
-                val info = api.getAccountInfo(token)
+                val info = api.getAccountInfo(token, appType = state.account.appTypeOf(token))
                 if (state.account.appToken != token && state.account.token != token) return@launch
                 if (info == null) {
                     handleSessionExpired()
@@ -601,16 +616,20 @@ class AppViewModel : ViewModel() {
 
     private fun currentToken(): String = state.account.preferredToken
 
+    // 积分/任务相关的接口属于积分通道（token，1,5）；没有积分凭据时才退回设备通道凭据
+    private fun currentPointsToken(): String = state.account.token.ifEmpty { state.account.appToken }
+
     private fun emptyScoreLists(): Map<ScoreFilter, ScoreListState> = ScoreFilter.entries.associateWith { ScoreListState() }
 
     private fun loadScoreFirstPage(filter: ScoreFilter): Job? {
-        val token = currentToken()
+        val token = currentPointsToken()
         if (token.isEmpty()) return null
         val src = filter.src
+        val appType = state.account.appTypeOf(token)
         return viewModelScope.launch {
             try {
-                val result = api.getScoreList(token, size = SCORE_PAGE_SIZE, src = src)
-                if (currentToken() != token) return@launch
+                val result = api.getScoreList(token, size = SCORE_PAGE_SIZE, src = src, appType = appType)
+                if (currentPointsToken() != token) return@launch
                 scoreLists = scoreLists + (
                     filter to
                         ScoreListState(
@@ -648,15 +667,16 @@ class AppViewModel : ViewModel() {
     fun loadMoreScores() {
         val filter = scoreFilter
         val current = scoreLists[filter] ?: return
-        val token = currentToken()
+        val token = currentPointsToken()
         if (token.isEmpty() || current.loadingMore || !current.hasMore || !current.loaded) return
         scoreLists = scoreLists + (filter to current.copy(loadingMore = true))
         val src = filter.src
+        val appType = state.account.appTypeOf(token)
         viewModelScope.launch {
             try {
                 val nextPage = current.page + 1
-                val result = api.getScoreList(token, page = nextPage, size = SCORE_PAGE_SIZE, src = src)
-                if (currentToken() != token) return@launch
+                val result = api.getScoreList(token, page = nextPage, size = SCORE_PAGE_SIZE, src = src, appType = appType)
+                if (currentPointsToken() != token) return@launch
                 val latest = scoreLists[filter] ?: return@launch
                 val seen = latest.records.map { "${it.time}|${it.score}|${it.name}" }.toMutableSet()
                 val appended =
@@ -684,12 +704,13 @@ class AppViewModel : ViewModel() {
 
     // 积分概览
     fun loadScoreSummary(): Job? {
-        val token = currentToken()
+        val token = currentPointsToken()
         if (token.isEmpty()) return null
+        val appType = state.account.appTypeOf(token)
         return viewModelScope.launch {
             try {
-                val result = api.getMissionList(token)
-                if (currentToken() != token) return@launch
+                val result = api.getMissionList(token, appType)
+                if (currentPointsToken() != token) return@launch
                 state =
                     state.copy(
                         points =

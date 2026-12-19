@@ -9,6 +9,7 @@ data class Account(
     val pointsLoginDone: Boolean = false,
     val uid: String = "",
     val token: String = "",
+    val pointsUid: String = "",
     val appToken: String = "",
 ) {
     // 设备控制优先使用 appToken，积分与钱包复用同一登录态。
@@ -88,6 +89,8 @@ data class MissionInfo(
     val dailyCompleted: Int = 0,
     val isDailySignin: Boolean = false,
     val sourceToken: String = "",
+    val sourceUid: String = "",
+    val sourceAppType: String = "",
 )
 
 @Serializable

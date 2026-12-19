@@ -126,11 +126,12 @@ class IlifeApi(
     suspend fun getAccountInfo(
         token: String,
         notifyExpiry: Boolean = true,
+        appType: String = APP_TYPE_DEVICE,
     ): AccountInfoDto? {
         val response =
             client.get("${ApiConfig.baseUrl}/ui/app/master") {
                 header("Authorization", token)
-                header("ApplicationType", APP_TYPE_DEVICE)
+                header("ApplicationType", appType)
             }
         val body = bodyJson(response, notifyExpiry, reportError = false)
         val account = body.obj("data")?.obj("account") ?: return null
@@ -349,11 +350,14 @@ class IlifeApi(
     }
 
     // 积分与任务
-    suspend fun getMissionList(token: String): MissionListResult {
+    suspend fun getMissionList(
+        token: String,
+        appType: String = APP_TYPE_POINTS,
+    ): MissionListResult {
         val response =
             client.get("${ApiConfig.baseUrl}/acc/score/mission-lst") {
                 header("Authorization", token)
-                header("ApplicationType", APP_TYPE_POINTS)
+                header("ApplicationType", appType)
             }
         val body = bodyJson(response)
         val data = body.obj("data") ?: return MissionListResult(emptyList())
@@ -423,6 +427,7 @@ class IlifeApi(
         uid: String,
         adId: String,
         score: Int = 0,
+        appType: String = APP_TYPE_POINTS,
     ): DevResult {
         val sign = Signer.sign(adId, token, uid)
         val response =
@@ -430,7 +435,7 @@ class IlifeApi(
                 contentType(ContentType.Application.Json)
                 setBody(requestJson.encodeToString(MissionExecRequest.forChannel(adId, score)))
                 header("Authorization", token)
-                header("ApplicationType", APP_TYPE_POINTS)
+                header("ApplicationType", appType)
             }
         return parseDevResult(response.bodyAsText(), reportError = false)
     }
@@ -441,6 +446,7 @@ class IlifeApi(
         weekDay: Int,
         adId: String,
         score: Int = 0,
+        appType: String = APP_TYPE_POINTS,
     ): DevResult {
         val sign = Signer.sign(adId, token, uid)
         val response =
@@ -448,7 +454,7 @@ class IlifeApi(
                 contentType(ContentType.Application.Json)
                 setBody(requestJson.encodeToString(SignInRequest.forChannel(weekDay, adId, score)))
                 header("Authorization", token)
-                header("ApplicationType", APP_TYPE_POINTS)
+                header("ApplicationType", appType)
             }
         return parseDevResult(response.bodyAsText(), reportError = false)
     }
@@ -458,6 +464,7 @@ class IlifeApi(
         page: Int = 0,
         size: Int = 20,
         src: Int? = null,
+        appType: String = APP_TYPE_POINTS,
     ): ScoreListResult {
         val response =
             client.get("${ApiConfig.baseUrl}/acc/score/score-lst") {
@@ -466,7 +473,7 @@ class IlifeApi(
                 parameter("hasCount", "1")
                 if (src != null) parameter("src", src.toString())
                 header("Authorization", token)
-                header("ApplicationType", APP_TYPE_POINTS)
+                header("ApplicationType", appType)
             }
         val body = bodyJson(response)
         val data = body.arr("data") ?: return ScoreListResult(emptyList(), 0)

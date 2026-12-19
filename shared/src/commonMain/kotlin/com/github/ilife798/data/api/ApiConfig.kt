@@ -1,9 +1,18 @@
 package com.github.ilife798.data.api
 
+import com.github.ilife798.data.model.Account
+
 // ApplicationType：设备控制走 App 通道 "1,1"，积分/钱包走小程序积分通道 "1,5"。
 // 两个通道各自独立登录、各自持有 token，互不顶号。
 const val APP_TYPE_DEVICE = "1,1"
 const val APP_TYPE_POINTS = "1,5"
+
+// 按 token 判定它属于哪个通道：与 appToken（1,1）相同走设备通道，否则走积分通道。
+// 签名用的 uid 必须与 token 同通道，否则服务端算不出同一把 key，会返回「验签失败」。
+fun Account.appTypeOf(token: String): String = if (appToken.isNotEmpty() && token == appToken) APP_TYPE_DEVICE else APP_TYPE_POINTS
+
+fun Account.uidOf(token: String): String =
+    if (appToken.isNotEmpty() && token == appToken) uid else pointsUid.ifEmpty { uid }
 
 object ApiConfig {
     var baseUrl: String = ""
