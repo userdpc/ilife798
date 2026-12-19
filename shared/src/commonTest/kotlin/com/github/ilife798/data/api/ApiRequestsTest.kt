@@ -58,10 +58,10 @@ class ApiRequestsTest {
     @Test
     fun loginAndSignInFields() {
         assertEquals(
-            """{"openCode":"","authCode":"a","un":"u","cid":"c"}""",
+            """{"openCode":"","authCode":"a","un":"u"}""",
             json.encodeToString(
                 LoginRequest.serializer(),
-                LoginRequest(authCode = "a", un = "u", cid = "c"),
+                LoginRequest(authCode = "a", un = "u"),
             ),
         )
         assertEquals(
