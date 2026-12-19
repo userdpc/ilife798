@@ -23,6 +23,10 @@ object ApiConfig {
     const val VERSION_CODE: String = "3.1.11"
     const val USER_AGENT: String = "Android_ilife798_$VERSION_CODE"
 
+    // 积分通道（1,5）对应的是支付宝小程序，服务端认的版本号是 2.0.x；
+    // 用 3.x 打 1,5 会被判成「版本过低」。与官方客户端保持一致。
+    const val VERSION_CODE_POINTS: String = "2.0.178"
+
     fun init(
         gateway: String,
         salt: String,

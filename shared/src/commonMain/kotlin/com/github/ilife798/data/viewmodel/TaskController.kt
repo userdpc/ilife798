@@ -111,10 +111,15 @@ class TaskController(
         val account = getState().account
         val appToken = account.appToken
         val pointsToken = account.token
+        // 任务只在积分通道（1,5）里取；没有积分凭据时才退回设备通道凭据。
+        // 两个通道都取会把同一批任务标成 1,1 来源，领取时被服务端判「版本过低」。
         val tokens =
             buildList {
-                if (appToken.isNotEmpty()) add(appToken)
-                if (pointsToken.isNotEmpty() && pointsToken != appToken) add(pointsToken)
+                if (pointsToken.isNotEmpty()) {
+                    add(pointsToken)
+                } else if (appToken.isNotEmpty()) {
+                    add(appToken)
+                }
             }
         val merged = LinkedHashMap<String, MissionInfo>()
         var weekMask = 0

@@ -112,6 +112,7 @@ class IlifeApi(
                 contentType(ContentType.Application.Json)
                 setBody(requestJson.encodeToString(LoginRequest(authCode = smsCode, un = phone)))
                 header("ApplicationType", appType)
+                if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
             }
         val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
         val code = body.int("code", -1)
@@ -358,6 +359,7 @@ class IlifeApi(
             client.get("${ApiConfig.baseUrl}/acc/score/mission-lst") {
                 header("Authorization", token)
                 header("ApplicationType", appType)
+                if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
             }
         val body = bodyJson(response)
         val data = body.obj("data") ?: return MissionListResult(emptyList())
@@ -436,6 +438,7 @@ class IlifeApi(
                 setBody(requestJson.encodeToString(MissionExecRequest.forChannel(adId, score)))
                 header("Authorization", token)
                 header("ApplicationType", appType)
+                if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
             }
         return parseDevResult(response.bodyAsText(), reportError = false)
     }
@@ -455,6 +458,7 @@ class IlifeApi(
                 setBody(requestJson.encodeToString(SignInRequest.forChannel(weekDay, adId, score)))
                 header("Authorization", token)
                 header("ApplicationType", appType)
+                if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
             }
         return parseDevResult(response.bodyAsText(), reportError = false)
     }
@@ -474,6 +478,7 @@ class IlifeApi(
                 if (src != null) parameter("src", src.toString())
                 header("Authorization", token)
                 header("ApplicationType", appType)
+                if (appType == APP_TYPE_POINTS) header("VersionCode", ApiConfig.VERSION_CODE_POINTS)
             }
         val body = bodyJson(response)
         val data = body.arr("data") ?: return ScoreListResult(emptyList(), 0)
