@@ -415,51 +415,42 @@ class AppViewModel : ViewModel() {
             isLoading = true
             errorMessage = null
             try {
-                // 服务端只保留一个账号会话（积分通道 1,5 已停用）。
-                // 已登录时再走一次积分登录会把当前 token 顶掉，因此直接复用现有会话。
-                if (isAlipay && state.account.appToken.isNotEmpty()) {
-                    state =
-                        state.copy(
-                            account =
-                                state.account.copy(
-                                    token = state.account.appToken,
-                                    pointsLoginDone = true,
-                                ),
-                        )
-                    loadScoreInfo()
-                    saveAccount()
-                    isLoading = false
-                    showToast("已复用当前登录会话")
-                    return@launch
-                }
                 val result = api.login(phone, smsCode, isAlipay)
                 if (result.success) {
                     clearAccountData()
                     val prev = state.account
-                    state =
-                        state.copy(
-                            account =
-                                prev.copy(
-                                    phone = phone,
-                                    isLoggedIn = true,
-                                    // 设备通道与积分通道的服务端参数已统一为 ApplicationType "1,1"，
-                                    // 同账号只保留一个会话：再登一次会把上一个 token 顶掉。
-                                    // 因此一次登录同时作为两种凭据使用。
-                                    pointsLoginDone = true,
-                                    uid = result.uid.ifEmpty { prev.uid },
-                                    token = result.token,
-                                    appToken = result.token,
-                                ),
-                        )
-                    device.loadDeviceInfo()
-                    loadAccountInfo()
-                    // 一次登录即覆盖两种通道，积分数据随登录一起加载，避免再登一次踢掉会话
-                    loadScoreInfo()
-                    wallet.loadSpendingStats()
-                    task.loadMissions()
+                    // 设备通道（1,1）与积分通道（1,5）是两个独立会话：各自登录、各自保存 token，
+                    // 互不顶号。因此只更新本次登录对应的那一份凭据，另一份保持不变。
+                    val account =
+                        if (isAlipay) {
+                            prev.copy(
+                                phone = phone,
+                                uid = result.uid.ifEmpty { prev.uid },
+                                token = result.token,
+                                pointsLoginDone = true,
+                                isLoggedIn = prev.isLoggedIn || prev.appToken.isNotEmpty(),
+                            )
+                        } else {
+                            prev.copy(
+                                phone = phone,
+                                uid = result.uid.ifEmpty { prev.uid },
+                                appToken = result.token,
+                                isLoggedIn = true,
+                            )
+                        }
+                    state = state.copy(account = account)
+                    if (isAlipay) {
+                        loadScoreInfo()
+                        wallet.loadSpendingStats()
+                        task.loadMissions()
+                        showToast("积分登录成功")
+                    } else {
+                        device.loadDeviceInfo()
+                        loadAccountInfo()
+                        showToast("登录成功")
+                    }
                     resetCaptcha()
                     saveAccount()
-                    showToast("登录成功")
                 } else {
                     errorMessage = result.error
                     showToast(result.error.ifEmpty { "登录失败" })

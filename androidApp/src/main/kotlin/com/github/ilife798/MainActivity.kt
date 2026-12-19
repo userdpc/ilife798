@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.github.ilife798.data.api.ApiConfig
-import com.github.ilife798.data.api.OctSigner
 import com.github.ilife798.update.onNotificationPermissionResult
 
 class MainActivity : ComponentActivity() {
@@ -25,54 +24,8 @@ class MainActivity : ComponentActivity() {
 
         handleIntent(intent)
 
-        runSignSelfTest()
-
         setContent {
             App()
-        }
-    }
-
-    // 临时自检：用假验证码探一次登录，服务端回「短信验证码错误」说明签名已被接受，
-    // 回「验签失败」或「请升级最新版应用」说明本地签名不对。结果直接以 Toast 显示。
-    private fun runSignSelfTest() {
-        Thread {
-            val params = "authCode=000000&un=17306705423"
-            val sign = OctSigner.sign(params, "/api/v1/acc/login", "")
-            val dev = probeLogin(sign, "1,1")
-            val pts = probeLogin(sign, "1,5")
-            val lines =
-                listOf(
-                    "native=${OctSigner.available()} len=${sign?.length ?: -1}",
-                    "sign=${sign?.take(12)}",
-                    "1,1: $dev",
-                    "1,5: $pts",
-                )
-            val text = lines.joinToString("\n")
-            runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
-        }.start()
-    }
-
-    private fun probeLogin(sign: String?, appType: String): String {
-        return try {
-            val url = java.net.URL("${BuildConfig.API_GATEWAY}/acc/login?sign=${sign.orEmpty()}")
-            val conn = url.openConnection() as java.net.HttpURLConnection
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.setRequestProperty("User-Agent", "Android_ilife798_3.1.11")
-            conn.setRequestProperty("VersionCode", "3.1.11")
-            conn.setRequestProperty("ApplicationType", appType)
-            conn.outputStream.use {
-                it.write("""{"openCode":"","authCode":"000000","un":"17306705423"}""".toByteArray())
-            }
-            val body = conn.inputStream.bufferedReader().readText()
-            val msg = Regex("\"msg\":\"([^\"]*)\"").find(body)?.groupValues?.get(1) ?: body.take(24)
-            val code = Regex("\"code\":(-?\\d+)").find(body)?.groupValues?.get(1) ?: "?"
-            "code=$code $msg"
-        } catch (t: Throwable) {
-            "错误 ${t.message?.take(20)}"
         }
     }
 
