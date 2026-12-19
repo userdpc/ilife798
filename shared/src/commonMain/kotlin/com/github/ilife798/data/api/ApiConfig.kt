@@ -10,9 +10,10 @@ object ApiConfig {
     var signSalt: String = ""
     var cid: String = ""
 
-    // 版本号必须与签名方式配对：自称 3.1.11 时服务端要求官方 native 库（liboct.so）的签名，
-    // md5 签名会被判「验签失败」；自称 3.1.9 时服务端接受本项目的 md5 签名。
-    const val VERSION_CODE: String = "3.1.9"
+    // 版本号必须与签名方式配对：3.1.10 起服务端改用官方 native 签名（liboct.so），
+    // 且 30 积分视频等任务要求客户端版本不低于 3.1.10。本项目已内置 liboct.so，
+    // 由 OctSigner 调用原生签名，因此直接对齐官方最新版 3.1.11。
+    const val VERSION_CODE: String = "3.1.11"
     const val USER_AGENT: String = "Android_ilife798_$VERSION_CODE"
 
     fun init(
