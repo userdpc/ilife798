@@ -73,7 +73,7 @@ class ApiRequestsTest {
             json.encodeToString(SignInRequest.serializer(), SignInRequest.forChannel(2, "ad", 5)),
         )
         assertEquals(
-            """{"adId":"ad1","type":101,"addScore":30,"addScoreType":2}""",
+            """{"adId":"1705776998","type":101,"addScore":30,"addScoreType":2}""",
             json.encodeToString(MissionExecRequest.serializer(), MissionExecRequest.forChannel("1705776998", 30)),
         )
         assertEquals(
