@@ -321,7 +321,8 @@ class TaskController(
                             } else if (signResult.code == -98) {
                                 addTaskLog("每日签到: 请求频繁，等待60秒重试...")
                                 delay(60.seconds)
-                                val retryResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
+                                val retryResult =
+                                    withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
                                 if (retryResult.success) {
                                     gained += merged.dailyScore
                                     RunNotifications.updateTask(gained)
