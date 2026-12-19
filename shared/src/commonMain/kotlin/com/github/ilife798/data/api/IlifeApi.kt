@@ -106,10 +106,11 @@ class IlifeApi(
         isAlipay: Boolean,
     ): LoginResult {
         val appType = if (isAlipay) APP_TYPE_POINTS else APP_TYPE_DEVICE
+        val sign = Signer.login(phone, smsCode)
         val response =
-            client.post("${ApiConfig.baseUrl}/acc/login") {
+            client.post("${ApiConfig.baseUrl}/acc/login?sign=$sign") {
                 contentType(ContentType.Application.Json)
-                setBody(requestJson.encodeToString(LoginRequest(authCode = smsCode, un = phone, cid = ApiConfig.cid)))
+                setBody(requestJson.encodeToString(LoginRequest(authCode = smsCode, un = phone)))
                 header("ApplicationType", appType)
             }
         val body = json.parseToJsonElement(response.bodyAsText()).jsonObject
