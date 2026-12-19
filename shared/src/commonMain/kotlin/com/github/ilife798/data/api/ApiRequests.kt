@@ -25,10 +25,11 @@ data class SmsCodeRequest(
 
 @Serializable
 data class LoginRequest(
+    // 登录体只允许 {openCode, authCode, un} 三个字段。
+    // cid 是广告渠道 ID，一旦出现在登录体里，服务端会在建会话阶段直接回「请升级最新版应用」。
     val openCode: String = "",
     val authCode: String,
     val un: String,
-    val cid: String,
 )
 
 @Serializable
