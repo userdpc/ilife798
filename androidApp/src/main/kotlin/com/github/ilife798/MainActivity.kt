@@ -40,9 +40,14 @@ class MainActivity : ComponentActivity() {
             val sign = OctSigner.sign(params, "/api/v1/acc/login", "")
             val dev = probeLogin(sign, "1,1")
             val pts = probeLogin(sign, "1,5")
-            val text =
-                "native=${OctSigner.available()} len=${sign?.length ?: -1}\n" +
-                    "sign=${sign?.take(12)}\n1,1: $dev\n1,5: $pts"
+            val lines =
+                listOf(
+                    "native=${OctSigner.available()} len=${sign?.length ?: -1}",
+                    "sign=${sign?.take(12)}",
+                    "1,1: $dev",
+                    "1,5: $pts",
+                )
+            val text = lines.joinToString("\n")
             runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
         }.start()
     }
