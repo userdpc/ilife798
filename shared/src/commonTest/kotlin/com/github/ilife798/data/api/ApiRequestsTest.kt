@@ -65,8 +65,16 @@ class ApiRequestsTest {
             ),
         )
         assertEquals(
-            """{"weekDay":2,"adId":"ad"}""",
-            json.encodeToString(SignInRequest.serializer(), SignInRequest(weekDay = 2, adId = "ad")),
+            """{"weekday":2,"adId":"ad"}""",
+            json.encodeToString(SignInRequest.serializer(), SignInRequest(weekday = 2, adId = "ad")),
+        )
+        assertEquals(
+            """{"weekday":2,"adId":"ad","addScore":5,"addScoreType":1}""",
+            json.encodeToString(SignInRequest.serializer(), SignInRequest.forChannel(2, "ad", 5)),
+        )
+        assertEquals(
+            """{"adId":"ad1","type":101,"addScore":30,"addScoreType":2}""",
+            json.encodeToString(MissionExecRequest.serializer(), MissionExecRequest.forChannel("1705776998", 30)),
         )
         assertEquals(
             """{"un":"u","authCode":"a","s":"s"}""",
