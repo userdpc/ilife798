@@ -1,5 +1,7 @@
 package com.github.ilife798.data.api
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 private const val MISSION_EXEC_TYPE = 101
@@ -39,7 +41,9 @@ data class SetUseScoreRequest(
 data class MissionExecRequest(
     val adId: String,
     val type: Int = MISSION_EXEC_TYPE,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val addScore: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val addScoreType: Int? = null,
 ) {
     companion object {
@@ -64,7 +68,9 @@ data class MissionExecRequest(
 data class SignInRequest(
     val weekday: Int,
     val adId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val addScore: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val addScoreType: Int? = null,
 ) {
     companion object {
