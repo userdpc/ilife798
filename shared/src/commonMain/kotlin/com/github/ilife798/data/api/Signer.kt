@@ -4,6 +4,14 @@ import com.github.ilife798.util.currentTimeMillis
 import com.github.ilife798.util.md5
 
 object Signer {
+    /**
+     * 登录签名：md5("authCode={验证码}&un={手机号}{盐}")，作为 acc/login 的 sign 查询参数。
+     */
+    fun login(
+        phone: String,
+        code: String,
+    ): String = md5("authCode=$code&un=$phone${ApiConfig.signSalt}")
+
     fun sign(
         adId: String,
         token: String,
