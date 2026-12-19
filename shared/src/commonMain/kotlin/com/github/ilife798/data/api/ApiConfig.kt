@@ -9,7 +9,7 @@ object ApiConfig {
     var signSalt: String = ""
     var cid: String = ""
     const val USER_AGENT: String = "Android_ilife798_3.1.11"
-    const val VERSION_CODE: String = "3.1.11"
+    const val VERSION_CODE: String = "31011"
 
     fun init(
         gateway: String,
