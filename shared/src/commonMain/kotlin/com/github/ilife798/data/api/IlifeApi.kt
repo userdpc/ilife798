@@ -416,12 +416,13 @@ class IlifeApi(
         token: String,
         uid: String,
         adId: String,
+        score: Int = 0,
     ): DevResult {
         val sign = Signer.sign(adId, token, uid)
         val response =
-            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=true") {
+            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=1") {
                 contentType(ContentType.Application.Json)
-                setBody(requestJson.encodeToString(MissionExecRequest(adId)))
+                setBody(requestJson.encodeToString(MissionExecRequest.forChannel(adId, score)))
                 header("Authorization", token)
                 header("ApplicationType", APP_TYPE_POINTS)
             }
@@ -433,12 +434,13 @@ class IlifeApi(
         uid: String,
         weekDay: Int,
         adId: String,
+        score: Int = 0,
     ): DevResult {
         val sign = Signer.sign(adId, token, uid)
         val response =
-            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=true") {
+            client.post("${ApiConfig.baseUrl}/acc/score/score-send?sign=$sign&s=1") {
                 contentType(ContentType.Application.Json)
-                setBody(requestJson.encodeToString(SignInRequest(weekDay, adId)))
+                setBody(requestJson.encodeToString(SignInRequest.forChannel(weekDay, adId, score)))
                 header("Authorization", token)
                 header("ApplicationType", APP_TYPE_POINTS)
             }
