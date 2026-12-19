@@ -8,6 +8,13 @@ private const val EXCHANGE_TYPE = 1
 private const val RECHARGE_CATA = 1
 private const val RECHARGE_NOTE = "钱包充值"
 
+// score-send 的 addScoreType：服务端靠它判断这笔积分来源，缺字段会被直接拒收
+//   1 = 每日签到  2 = 视频任务（adId 1705776998）  4 = 其余广告/资讯类任务
+private const val ADD_SCORE_TYPE_SIGN_IN = 1
+private const val ADD_SCORE_TYPE_VIDEO = 2
+private const val ADD_SCORE_TYPE_MISSION = 4
+const val VIDEO_TASK_AD_ID = "1705776998"
+
 @Serializable
 data class SmsCodeRequest(
     val un: String,
@@ -32,13 +39,47 @@ data class SetUseScoreRequest(
 data class MissionExecRequest(
     val adId: String,
     val type: Int = MISSION_EXEC_TYPE,
-)
+    val addScore: Int? = null,
+    val addScoreType: Int? = null,
+) {
+    companion object {
+        fun forChannel(
+            adId: String,
+            score: Int,
+        ): MissionExecRequest =
+            if (score > 0) {
+                MissionExecRequest(
+                    adId = adId,
+                    addScore = score,
+                    addScoreType = if (adId == VIDEO_TASK_AD_ID) ADD_SCORE_TYPE_VIDEO else ADD_SCORE_TYPE_MISSION,
+                )
+            } else {
+                MissionExecRequest(adId)
+            }
+    }
+}
 
+// 签到请求体：字段名与官方一致为全小写 weekday，写错服务端会静默忽略（表现为「成功但不加分」）
 @Serializable
 data class SignInRequest(
-    val weekDay: Int,
+    val weekday: Int,
     val adId: String,
-)
+    val addScore: Int? = null,
+    val addScoreType: Int? = null,
+) {
+    companion object {
+        fun forChannel(
+            weekday: Int,
+            adId: String,
+            score: Int,
+        ): SignInRequest =
+            if (score > 0) {
+                SignInRequest(weekday = weekday, adId = adId, addScore = score, addScoreType = ADD_SCORE_TYPE_SIGN_IN)
+            } else {
+                SignInRequest(weekday = weekday, adId = adId)
+            }
+    }
+}
 
 @Serializable
 data class RefundWalletRequest(
