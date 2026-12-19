@@ -1,7 +1,6 @@
 package com.github.ilife798.data.api
 
 import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 private const val MISSION_EXEC_TYPE = 101
