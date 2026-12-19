@@ -9,7 +9,8 @@ object Signer {
         token: String,
         uid: String,
     ): String {
-        val timeBucket = 10 * (currentTimeMillis() / 10000)
+        // 官方 OctUtil 的时间桶是 30 秒粒度：30 * (now / 30000)
+        val timeBucket = 30 * (currentTimeMillis() / 30000)
         val tokenTail = if (token.length >= 8) token.substring(token.length - 8) else token
         val uidTail = if (uid.length >= 8) uid.substring(uid.length - 8) else uid
         val raw = "$adId${timeBucket}${tokenTail}${uidTail}${ApiConfig.signSalt}"
