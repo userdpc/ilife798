@@ -425,15 +425,19 @@ class AppViewModel : ViewModel() {
                                 prev.copy(
                                     phone = phone,
                                     isLoggedIn = true,
-                                    pointsLoginDone = if (isAlipay) true else prev.pointsLoginDone,
+                                    // 设备通道与积分通道的服务端参数已统一为 ApplicationType "1,1"，
+                                    // 同账号只保留一个会话：再登一次会把上一个 token 顶掉。
+                                    // 因此一次登录同时作为两种凭据使用。
+                                    pointsLoginDone = true,
                                     uid = result.uid.ifEmpty { prev.uid },
-                                    token = if (isAlipay) result.token else prev.token,
-                                    appToken = if (!isAlipay) result.token else prev.appToken,
+                                    token = result.token,
+                                    appToken = result.token,
                                 ),
                         )
                     device.loadDeviceInfo()
                     loadAccountInfo()
-                    if (isAlipay) loadScoreInfo()
+                    // 一次登录即覆盖两种通道，积分数据随登录一起加载，避免再登一次踢掉会话
+                    loadScoreInfo()
                     wallet.loadSpendingStats()
                     task.loadMissions()
                     resetCaptcha()
