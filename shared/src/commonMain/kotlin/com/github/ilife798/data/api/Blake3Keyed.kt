@@ -15,8 +15,14 @@ object Blake3Keyed {
 
     private val IV =
         intArrayOf(
-            0x6A09E667, 0xBB67AE85.toInt(), 0x3C6EF372, 0xA54FF53A.toInt(),
-            0x510E527F, 0x9B05688C.toInt(), 0x1F83D9AB, 0x5BE0CD19,
+            0x6A09E667,
+            0xBB67AE85.toInt(),
+            0x3C6EF372,
+            0xA54FF53A.toInt(),
+            0x510E527F,
+            0x9B05688C.toInt(),
+            0x1F83D9AB,
+            0x5BE0CD19,
         )
 
     private val PERM = intArrayOf(2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8)
@@ -112,9 +118,9 @@ object Blake3Keyed {
         for (i in 0 until 8) {
             w[i] =
                 (key[i * 4].toInt() and 0xFF) or
-                    ((key[i * 4 + 1].toInt() and 0xFF) shl 8) or
-                    ((key[i * 4 + 2].toInt() and 0xFF) shl 16) or
-                    ((key[i * 4 + 3].toInt() and 0xFF) shl 24)
+                ((key[i * 4 + 1].toInt() and 0xFF) shl 8) or
+                ((key[i * 4 + 2].toInt() and 0xFF) shl 16) or
+                ((key[i * 4 + 3].toInt() and 0xFF) shl 24)
         }
         return w
     }
