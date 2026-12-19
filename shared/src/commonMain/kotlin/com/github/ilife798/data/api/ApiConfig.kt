@@ -22,6 +22,8 @@ object ApiConfig {
     ) {
         baseUrl = gateway
         signSalt = salt
-        cid = clientId
+        // 客户端标识 cid 的格式就是 "Android_ilife798_<版本名>"，与 user-agent 完全一致；
+        // 沿用注入的旧值（…_3.1.9）会被服务端当成旧客户端，直接回「请升级到最新版本」。
+        cid = if (clientId.startsWith("Android_ilife798_3.1.11")) clientId else USER_AGENT
     }
 }
