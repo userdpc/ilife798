@@ -11,6 +11,7 @@ object ApiConfig {
     var signSalt: String = ""
     var cid: String = ""
     const val USER_AGENT: String = "Android_ilife798_3.1.11"
+
     // 官方 3.1.11 只发两个版本头：user-agent 带版本名，VersionCode 也是版本名字符串（不是 31011 这种数字）
     const val VERSION_CODE: String = "3.1.11"
 
