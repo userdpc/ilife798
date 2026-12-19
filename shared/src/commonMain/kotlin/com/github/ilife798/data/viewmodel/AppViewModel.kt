@@ -303,15 +303,22 @@ class AppViewModel : ViewModel() {
             val acc = state.account
             val updated =
                 when (target) {
-                    "appToken" -> acc.copy(appToken = input, isLoggedIn = true, uid = probe.uid.ifEmpty { acc.uid })
-                    "token" ->
+                    "appToken" -> {
+                        acc.copy(appToken = input, isLoggedIn = true, uid = probe.uid.ifEmpty { acc.uid })
+                    }
+
+                    "token" -> {
                         acc.copy(
                             token = input,
                             isLoggedIn = true,
                             pointsLoginDone = true,
                             pointsUid = probe.uid.ifEmpty { acc.pointsUid },
                         )
-                    else -> return@launch
+                    }
+
+                    else -> {
+                        return@launch
+                    }
                 }
             // 凭据变更等于切换身份，先清掉上一个身份残留的数据与冷却计时，再加载
             clearAccountData()

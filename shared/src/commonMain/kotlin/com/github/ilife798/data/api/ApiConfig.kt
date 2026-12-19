@@ -11,8 +11,7 @@ const val APP_TYPE_POINTS = "1,5"
 // 签名用的 uid 必须与 token 同通道，否则服务端算不出同一把 key，会返回「验签失败」。
 fun Account.appTypeOf(token: String): String = if (appToken.isNotEmpty() && token == appToken) APP_TYPE_DEVICE else APP_TYPE_POINTS
 
-fun Account.uidOf(token: String): String =
-    if (appToken.isNotEmpty() && token == appToken) uid else pointsUid.ifEmpty { uid }
+fun Account.uidOf(token: String): String = if (appToken.isNotEmpty() && token == appToken) uid else pointsUid.ifEmpty { uid }
 
 object ApiConfig {
     var baseUrl: String = ""
