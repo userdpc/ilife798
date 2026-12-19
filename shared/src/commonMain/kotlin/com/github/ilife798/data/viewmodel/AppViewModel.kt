@@ -415,6 +415,23 @@ class AppViewModel : ViewModel() {
             isLoading = true
             errorMessage = null
             try {
+                // 服务端只保留一个账号会话（积分通道 1,5 已停用）。
+                // 已登录时再走一次积分登录会把当前 token 顶掉，因此直接复用现有会话。
+                if (isAlipay && state.account.appToken.isNotEmpty()) {
+                    state =
+                        state.copy(
+                            account =
+                                state.account.copy(
+                                    token = state.account.appToken,
+                                    pointsLoginDone = true,
+                                ),
+                        )
+                    loadScoreInfo()
+                    saveAccount()
+                    isLoading = false
+                    showToast("已复用当前登录会话")
+                    return@launch
+                }
                 val result = api.login(phone, smsCode, isAlipay)
                 if (result.success) {
                     clearAccountData()
