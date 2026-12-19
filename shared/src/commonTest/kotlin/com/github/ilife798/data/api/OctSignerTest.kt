@@ -28,21 +28,40 @@ class OctSignerTest {
     fun normalizers() {
         assertEquals("acclogin", OctSigner.path8("/api/v1/acc/login"))
         assertEquals("coresend", OctSigner.path8("/api/v1/acc/score/score-send"))
+        assertEquals("devstart", OctSigner.path8("/api/v1/dev/start"))
         assertEquals("00000000", OctSigner.token8(""))
+        assertEquals("73067054", OctSigner.token8("17306705423"))
         assertEquals("6789abcd", OctSigner.token8("abcdef0123456789abcdef0123456789"))
         assertEquals("authCode=456&un=123", OctSigner.sortParams("un=123&authCode=456"))
-        assertEquals("00999990", OctSigner.timeBucket8(1000000000L))
     }
 
     @Test
-    fun signMatchesOfficialVector() {
+    fun loginSignMatchesOfficialNative() {
+        // 官方 native 对 KEY=Ys3yx=j7 + 99999980 + 73067054 + acclogin 的实测输出
         assertEquals(
-            "99999980",
-            OctSigner.timeBucket8(1700000000000L),
+            "55731d3b75419c32829c2c42d2c7fd82",
+            OctSigner.sign(
+                "authCode=000000&un=17306705423",
+                "/api/v1/acc/login",
+                token = null,
+                uid = null,
+                fallbackToken = "17306705423",
+                nowMillis = 1700000000000L,
+            ),
         )
+    }
+
+    @Test
+    fun loggedInSignAppendsBucketAndTails() {
         assertEquals(
-            "e8402cad8691faa26ed3c8ccdf6c7fa0",
-            OctSigner.sign("authCode=000000&un=17306705423", "/api/v1/acc/login", "", 1700000000000L),
+            "e1711bc9ed2e5a36bf1d7a27ac38f777",
+            OctSigner.sign(
+                "1705776998",
+                "/api/v1/acc/score/score-send",
+                token = "abcdef0123456789abcdef0123456789",
+                uid = "157907be4400b000",
+                nowMillis = 1700000000000L,
+            ),
         )
     }
 }

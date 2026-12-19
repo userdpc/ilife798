@@ -322,6 +322,7 @@ class DeviceController(
     ) {
         val useApp = getState().account.appToken.isNotEmpty()
         val token = if (useApp) getState().account.appToken else getState().account.token
+        val uid = getState().account.uid
         val appType = if (useApp) APP_TYPE_DEVICE else APP_TYPE_POINTS
         if (token.isEmpty()) return
         val deviceName =
@@ -341,14 +342,14 @@ class DeviceController(
                         requestNotificationPermission()
                         api.setUseScore(token, appType = appType)
                         // 优先钱袋支付（91），余额不足等失败时自动切换支付宝免密支付（21）
-                        val wallet = api.devStart(token, deviceId, appType, ptype = PAY_TYPE_WALLET, args = args, reportError = false)
+                        val wallet = api.devStart(token, deviceId, appType, ptype = PAY_TYPE_WALLET, args = args, uid = uid, reportError = false)
                         if (wallet.success) {
                             wallet
                         } else {
-                            api.devStart(token, deviceId, appType, ptype = PAY_TYPE_ALIPAY, args = args)
+                            api.devStart(token, deviceId, appType, ptype = PAY_TYPE_ALIPAY, args = args, uid = uid)
                         }
                     } else {
-                        api.devEnd(token, deviceId, appType)
+                        api.devEnd(token, deviceId, appType, uid = uid)
                     }
                 if (!result.success) return@launch
                 onToast(if (starting) "设备已启动" else "设备已停止")

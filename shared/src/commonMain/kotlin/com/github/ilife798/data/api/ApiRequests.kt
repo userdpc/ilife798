@@ -27,6 +27,8 @@ data class SmsCodeRequest(
 data class LoginRequest(
     // 登录体只允许 {openCode, authCode, un} 三个字段。
     // cid 是广告渠道 ID，一旦出现在登录体里，服务端会在建会话阶段直接回「请升级最新版应用」。
+    // 官方在 openCode 为空时直接不带该字段，签名参数串也据此拼接，因此这里同样省略。
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val openCode: String = "",
     val authCode: String,
     val un: String,

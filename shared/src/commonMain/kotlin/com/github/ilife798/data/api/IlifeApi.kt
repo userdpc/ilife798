@@ -213,14 +213,17 @@ class IlifeApi(
         appType: String = APP_TYPE_DEVICE,
         ptype: Int = 91,
         args: String = "",
+        uid: String = "",
         reportError: Boolean = true,
     ): DevResult {
+        val sign = Signer.devStart(did, ptype, args, token, uid)
         val response =
-            client.get("${ApiConfig.baseUrl}/dev/start") {
+            client.get("${ApiConfig.baseUrl}/dev/start?sign=$sign") {
                 parameter("did", did)
                 parameter("upgrade", "true")
                 parameter("ptype", ptype.toString())
-                parameter("args", args)
+                // 官方在 args 为空时不会带上该字段，签名参数串也据此拼接
+                if (args.isNotEmpty()) parameter("args", args)
                 parameter("rcp", "false")
                 parameter("cnt", "1")
                 header("Authorization", token)
@@ -233,9 +236,11 @@ class IlifeApi(
         token: String,
         did: String,
         appType: String = APP_TYPE_DEVICE,
+        uid: String = "",
     ): DevResult {
+        val sign = Signer.devEnd(did, token, uid)
         val response =
-            client.get("${ApiConfig.baseUrl}/dev/end") {
+            client.get("${ApiConfig.baseUrl}/dev/end?sign=$sign") {
                 parameter("did", did)
                 header("Authorization", token)
                 header("ApplicationType", appType)
