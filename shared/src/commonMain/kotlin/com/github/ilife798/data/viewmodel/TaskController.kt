@@ -313,7 +313,7 @@ class TaskController(
                                 delay(wait.milliseconds)
                             }
                             addTaskLog("每日签到: 执行中...")
-                            val signResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId) }
+                            val signResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
                             if (signResult.success) {
                                 gained += merged.dailyScore
                                 RunNotifications.updateTask(gained)
@@ -321,7 +321,7 @@ class TaskController(
                             } else if (signResult.code == -98) {
                                 addTaskLog("每日签到: 请求频繁，等待60秒重试...")
                                 delay(60.seconds)
-                                val retryResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId) }
+                                val retryResult = withNetworkRetry { api.signIn(signToken, uid, weekDay, merged.dailyAdId, merged.dailyScore) }
                                 if (retryResult.success) {
                                     gained += merged.dailyScore
                                     RunNotifications.updateTask(gained)
@@ -357,11 +357,11 @@ class TaskController(
                                 if (!isActive) break
                                 addTaskLog("[${mission.name}] ($round/$maxCount) 执行中...")
                                 delay(30.seconds)
-                                var execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId) }
+                                var execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId, mission.score) }
                                 if (execResult.code == -98) {
                                     addTaskLog("[${mission.name}] 请求频繁，等待60秒重试...")
                                     delay(60.seconds)
-                                    execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId) }
+                                    execResult = withNetworkRetry { api.executeMission(execToken, uid, mission.adId, mission.score) }
                                 }
                                 if (execResult.success) {
                                     executed++
